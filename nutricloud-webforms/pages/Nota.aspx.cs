@@ -41,9 +41,9 @@ namespace nutricloud_webforms.pages
             int Dia = this.nota.f_publicacion.Day;
             String Mes = this.nota.f_publicacion.ToString("MMMM",CultureInfo.CreateSpecificCulture("es"));
             int Anio = this.nota.f_publicacion.Year;
-            nota_titulo.InnerHtml = this.nota.titulo_nota;
-            texto.InnerHtml = this.nota.nota;
-            descripcion.InnerHtml = this.nota.descripcion_nota;
+            nota_titulo.InnerHtml = HtmlSanitizerHelper.Sanitizar(this.nota.titulo_nota);
+            texto.InnerHtml = HtmlSanitizerHelper.Sanitizar(this.nota.nota);
+            descripcion.InnerHtml = HtmlSanitizerHelper.Sanitizar(this.nota.descripcion_nota);
             fechanota.Text = String.Join(" de ",Dia,Mes,Anio);
 
             if (this.nota.imagen_nota != null && this.nota.imagen_nota != "")
@@ -79,6 +79,14 @@ namespace nutricloud_webforms.pages
 
         public void Eliminar(object sender, EventArgs e)
         {
+            UsuarioCompleto UsuarioCompleto = (UsuarioCompleto)Session["UsuarioCompleto"];
+
+            if (UsuarioCompleto == null || this.nota.id_usuario != UsuarioCompleto.Usuario.id_usuario)
+            {
+                lblError.Visible = true;
+                lblError.Text = "No tenés permiso para eliminar esta nota.";
+                return;
+            }
 
             try
             {
@@ -91,8 +99,9 @@ namespace nutricloud_webforms.pages
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
-                //TODO mostrar msj de error y redirigir
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+                lblError.Visible = true;
+                lblError.Text = "Ocurrió un error al eliminar la nota. Intentá nuevamente.";
             }
 
         }

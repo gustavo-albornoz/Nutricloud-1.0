@@ -89,7 +89,13 @@ namespace nutricloud_webforms.User_Control
         {
             try
             {
-                consulta_conversacion cc = cr.GetConversacion(id_conversacion);
+                consulta_conversacion cc = cr.GetConversacion(id_conversacion, usuario);
+
+                if (cc == null)
+                {
+                    LimpiaControles();
+                    return;
+                }
 
                 Panel pnlMensaje;
                 Label lblMensaje;
@@ -255,7 +261,7 @@ namespace nutricloud_webforms.User_Control
             try
             {
                 int id_conversacion = (int)Session["id_conversacion"];
-                cr.CerrarConversacion(id_conversacion);
+                cr.CerrarConversacion(id_conversacion, usuario);
                 Actualiza(id_conversacion);
             }
             catch (Exception)

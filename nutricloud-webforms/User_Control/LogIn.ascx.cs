@@ -29,7 +29,19 @@ namespace nutricloud_webforms
 
                 if (ValidaForm())
                 {
-                    usuario u = ur.BuscarUsuarioLogIn(MapeaFormUsuario());
+                    usuario candidato = MapeaFormUsuario();
+                    DateTime? bloqueadoHasta = ur.ObtenerBloqueoActivo(candidato.email);
+
+                    if (bloqueadoHasta != null)
+                    {
+                        Label lblBloqueado = new Label();
+                        lblBloqueado.Text = "* Cuenta bloqueada temporalmente por demasiados intentos fallidos. Probá nuevamente después de las " + bloqueadoHasta.Value.ToString("HH:mm") + ".";
+                        lblBloqueado.CssClass = "text-error";
+                        pnlErrores.Controls.Add(lblBloqueado);
+                        return;
+                    }
+
+                    usuario u = ur.BuscarUsuarioLogIn(candidato);
 
                     if (u != null)
                     {

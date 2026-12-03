@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Web;
@@ -12,53 +12,25 @@ namespace nutricloud_webforms.Repositories
 
         public usuario_idr GetIDR(int id)
         {
-            try
-            {
-                return (from i in c.usuario_idr where id == i.id_usuario select i).FirstOrDefault();
-            }
-            catch (Exception)
-            {
-                throw;
-            }
+            return (from i in c.usuario_idr where id == i.id_usuario select i).FirstOrDefault();
         }
 
         public void InsertarIngesta(usuario_idr ingesta)
         {
-            try
-            {
-                c.usuario_idr.Add(ingesta);
-                c.SaveChanges();
-            }
-            catch (Exception)
-            {
-                throw;
-            }
+            c.usuario_idr.Add(ingesta);
+            c.SaveChanges();
         }
 
         public void ActualizarIngesta(usuario_idr ingesta)
         {
-            try
-            {
-                c.Entry(ingesta);
-                c.SaveChanges();
-            }
-            catch (Exception)
-            {
-                throw;
-            }
+            c.Entry(ingesta);
+            c.SaveChanges();
         }
 
         public void BorrarIngesta(usuario_idr ingesta)
         {
-            try
-            {
-                c.usuario_idr.Remove(ingesta);
-                c.SaveChanges();
-            }
-            catch (Exception)
-            {
-                throw;
-            }
+            c.usuario_idr.Remove(ingesta);
+            c.SaveChanges();
         }
 
     }

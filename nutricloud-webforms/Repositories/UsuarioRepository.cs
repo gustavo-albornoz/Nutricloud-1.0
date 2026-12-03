@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -10,40 +10,28 @@ namespace nutricloud_webforms.Repositories
 {
     class UsuarioRepository
     {
+        private const int MaxIntentosFallidos = 5;
+        private const int MinutosBloqueo = 15;
+
         nutricloudEntities c = new nutricloudEntities();
 
         #region Interaccion con la base
         public void Insertar(usuario u)
         {
-            try
-            {
-                c.usuario.Add(PreparaUsuarioNuevo(u));
-                c.SaveChanges();
-            }
-            catch (Exception)
-            {
-                throw;
-            }
+            c.usuario.Add(PreparaUsuarioNuevo(u));
+            c.SaveChanges();
         }
 
         public void ActualizarUsuario(usuario u)
         {
-            /*try
-            {*/
-                var usuario = c.usuario.Find(u.id_usuario);
-                usuario.clave = u.clave;
-                usuario.nombre = u.nombre;
-                usuario.sexo = u.sexo;
-                usuario.f_nacimiento = u.f_nacimiento;
+            var usuario = c.usuario.Find(u.id_usuario);
+            usuario.clave = u.clave;
+            usuario.nombre = u.nombre;
+            usuario.sexo = u.sexo;
+            usuario.f_nacimiento = u.f_nacimiento;
 
-                c.Entry(usuario);
-                c.SaveChanges();
-            /*}
-            catch (Exception)
-            {
-
-                throw;
-            }*/
+            c.Entry(usuario);
+            c.SaveChanges();
         }
 
         public string getNombreImagenUsuario(int idUsuario)
@@ -54,29 +42,19 @@ namespace nutricloud_webforms.Repositories
             { return "null"; }
             else
             return u.nombre_imagen;
-            
+
         }
 
         public void ActualizarDatosUsuario(usuario_datos u)
         {
-            /*try
-            {*/
             var usuariod = c.usuario_datos.Find(u.id_usuario_datos);
-                usuariod.altura_cm = u.altura_cm;
-                usuariod.peso_kg = u.peso_kg;
-                usuariod.id_usuario_objetivo = u.id_usuario_objetivo;
-                usuariod.id_usuario_actividad = u.id_usuario_actividad;
+            usuariod.altura_cm = u.altura_cm;
+            usuariod.peso_kg = u.peso_kg;
+            usuariod.id_usuario_objetivo = u.id_usuario_objetivo;
+            usuariod.id_usuario_actividad = u.id_usuario_actividad;
 
-
-                c.Entry(usuariod);
-                c.SaveChanges();
-            /*}
-            catch (Exception)
-            {
-
-                throw;
-            }*/
-
+            c.Entry(usuariod);
+            c.SaveChanges();
         }
 
         public void actualizarFotoDePerfil(usuario_imagen ui)
@@ -97,216 +75,157 @@ namespace nutricloud_webforms.Repositories
 
         public void InsertarDatosUsuario(usuario_datos ud)
         {
-            /*try
-            {*/
-
             c.usuario_datos.Add(ud);
-                c.SaveChanges();
-            /*}
-            catch (Exception)
-            {
+            c.SaveChanges();
+        }
 
-                throw;
-            }*/
+        /// Devuelve hasta cuándo está bloqueada la cuenta por intentos fallidos, o null si no está bloqueada.
+        public DateTime? ObtenerBloqueoActivo(string email)
+        {
+            usuario u = (from us in c.usuario where us.email == email select us).FirstOrDefault();
+
+            if (u != null && u.f_bloqueo_hasta != null && u.f_bloqueo_hasta > DateTime.Now)
+                return u.f_bloqueo_hasta;
+
+            return null;
         }
 
         public usuario BuscarUsuarioLogIn(usuario usuario)
         {
-            /*try
-            {*/
+            // No se puede filtrar por hash exacto en la query: con salt por usuario, el mismo
+            // password da un hash distinto para cada uno. Se busca por email y se verifica en memoria.
+            usuario u = (from us in c.usuario
+                         where us.email == usuario.email
+                         select us).FirstOrDefault();
 
-                string claveEncriptada = SeguridadRepository.Encriptar(usuario.clave);
+            if (u == null)
+                return null;
 
-                usuario u = (from us in c.usuario
-                             where us.email == usuario.email && us.clave == claveEncriptada
-                             select us).FirstOrDefault();
+            if (u.f_bloqueo_hasta != null && u.f_bloqueo_hasta > DateTime.Now)
+                return null;
 
-                if (u != null)
-                {
-                    c.Entry(PraparaUsuarioUpdate(u));
-                    c.SaveChanges();
-                }
-
-                return u;
-            /*}
-            catch (Exception)
+            if (!SeguridadRepository.Verificar(usuario.clave, u.clave))
             {
+                RegistrarIntentoFallido(u);
+                return null;
+            }
 
-                throw;
-            }*/
+            // Si el usuario todavía tenía el hash legado (SHA1 sin salt), se migra al formato
+            // nuevo ahora que se verificó la contraseña en texto plano.
+            if (SeguridadRepository.EsHashLegado(u.clave))
+            {
+                u.clave = SeguridadRepository.Encriptar(usuario.clave);
+            }
+
+            u.intentos_fallidos = 0;
+            u.f_bloqueo_hasta = null;
+
+            c.Entry(PraparaUsuarioUpdate(u));
+            c.SaveChanges();
+
+            return u;
+        }
+
+        private void RegistrarIntentoFallido(usuario u)
+        {
+            u.intentos_fallidos++;
+
+            if (u.intentos_fallidos >= MaxIntentosFallidos)
+            {
+                u.f_bloqueo_hasta = DateTime.Now.AddMinutes(MinutosBloqueo);
+                u.intentos_fallidos = 0;
+            }
+
+            c.Entry(u);
+            c.SaveChanges();
         }
 
         public List<usuario_tipo> ListarTipoUsuario()
         {
-            /*try
-            {*/
-
             return c.usuario_tipo.ToList();
-            /*}
-            catch (Exception)
-            {
-
-                throw;
-            }*/
-
         }
 
         public List<usuario_actividad> ListarActividades()
         {
-            /*try
-            {*/
             return (from u in c.usuario_actividad select u).ToList();
-            /*}
-            catch (Exception)
-            {
-
-                throw;
-            }*/
         }
 
         public usuario_datos Buscar(int idUsuario)
         {
-
-            /*try
-            {*/
             return (from ud in c.usuario_datos
-                        where ud.id_usuario == idUsuario
-                        orderby ud.f_ingreso descending
-                        select ud).FirstOrDefault();
-            /*}
-            catch (Exception)
-            {
-
-                throw;
-            }*/
+                    where ud.id_usuario == idUsuario
+                    orderby ud.f_ingreso descending
+                    select ud).FirstOrDefault();
         }
 
         public usuario BuscarUsuario(int id_usuario)
         {
-            /*try
-            {*/
             return (from u in c.usuario
-                        where u.id_usuario == id_usuario
-                        select u).FirstOrDefault();
-                /*}
-                catch (Exception)
-                {
-
-                    throw;
-                }*/
-            }
+                    where u.id_usuario == id_usuario
+                    select u).FirstOrDefault();
+        }
 
         public usuario_datos BuscarUsuarioDatos(int id_usuario)
         {
-            /*try
-            {*/
             return (from ud in c.usuario_datos
-                        where ud.id_usuario == id_usuario
-                        orderby ud.f_ingreso descending
-                        select ud).FirstOrDefault();
-                /*}
-                catch (Exception)
-                {
-
-                    throw;
-                }*/
-            }
+                    where ud.id_usuario == id_usuario
+                    orderby ud.f_ingreso descending
+                    select ud).FirstOrDefault();
+        }
 
         public List<usuario_objetivo> ListarObjetivos()
         {
-            /*try
-            {*/
             return (from ob in c.usuario_objetivo select ob).ToList();
-                /*}
-                catch (Exception)
-                {
-
-                    throw;
-                }*/
-            }
+        }
 
         public List<usuario> ListarUsuarios(string nombre)
         {
-            /*try
-            {*/
             return (from us in c.usuario
-                        where us.nombre.Contains(nombre) ||
-                        us.email.Contains(nombre)
-                        select us).ToList();
-                /*}
-                catch (Exception)
-                {
-
-                    throw;
-                }*/
-            }
+                    where us.nombre.Contains(nombre) ||
+                    us.email.Contains(nombre)
+                    select us).ToList();
+        }
 
         #endregion
 
-            #region Metodos
+        #region Metodos
         private usuario PreparaUsuarioNuevo(usuario u)
         {
-            /*try
-            {*/
             string claveEncriptada = SeguridadRepository.Encriptar(u.clave);
-                u.clave = claveEncriptada;
-                u.f_registro = DateTime.Now;
+            u.clave = claveEncriptada;
+            u.f_registro = DateTime.Now;
 
-                return u;
-                /*}
-                catch (Exception)
-                {
-
-                    throw;
-                }*/
-            }
+            return u;
+        }
 
         private usuario PraparaUsuarioUpdate(usuario u)
         {
-            /*try
-            {*/
             u.f_ultimo_ingreso = DateTime.Now;
-                return u;
-                /*}
-                catch (Exception)
-                {
-
-                    throw;
-                }*/
-            }
+            return u;
+        }
 
         public int CalcularEdad(usuario u)
         {
-            /*try
-            {*/
             DateTime Hoy = DateTime.Today;
-                DateTime Bday = Convert.ToDateTime(u.f_nacimiento);
-                int edad = Hoy.Year - Bday.Year;
+            DateTime Bday = Convert.ToDateTime(u.f_nacimiento);
+            int edad = Hoy.Year - Bday.Year;
 
-                if (Bday > Hoy.AddYears(-edad))
-                    edad--;
+            if (Bday > Hoy.AddYears(-edad))
+                edad--;
 
-                return edad;
-                /*}
-                catch (Exception)
-                {
-
-                    throw;
-                }*/
-            }
+            return edad;
+        }
 
         public double CalcularIngesta(UsuarioCompleto u)
         {
-            /*try
-            {*/
             int edad = CalcularEdad(u.Usuario);
-                double tmb;
-                double tmb2;
-                double tmb3;
-                double tmbtot;
-                char sexo = Convert.ToChar(u.Usuario.sexo);
-                double ingesta;
-                int actividad;
+            double tmb;
+            double tmb2;
+            double tmb3;
+            double tmbtot;
+            char sexo = Convert.ToChar(u.Usuario.sexo);
+            double ingesta;
+            int actividad;
             if (u.UsuarioDatos.id_usuario_actividad != null)
             {
                 actividad = Convert.ToInt32(u.UsuarioDatos.id_usuario_actividad);
@@ -315,14 +234,49 @@ namespace nutricloud_webforms.Repositories
             {
                 actividad = 0;
             }
-            
-                if (sexo == 'm')
+
+            if (sexo == 'm')
+            {
+                tmb = (10 * Convert.ToDouble(u.UsuarioDatos.peso_kg));
+                tmb2 = (6.25 * u.UsuarioDatos.altura_cm);
+                tmb3 = (5 * edad);
+
+                tmbtot = tmb + tmb2 - tmb3 + 5;
+
+                switch (actividad)
+                {
+                    case 1:
+                        ingesta = tmbtot * 1.2;
+                        break;
+                    case 2:
+                        ingesta = tmbtot * 1.375;
+                        break;
+                    case 3:
+                        ingesta = tmbtot * 1.55;
+                        break;
+                    case 4:
+                        ingesta = tmbtot * 1.725;
+                        break;
+                    case 5:
+                        ingesta = tmbtot * 1.9;
+                        break;
+                    default:
+                        ingesta = 0;
+                        break;
+                }
+
+                return ingesta;
+            }
+
+            else
+            {
+                if (sexo == 'f')
                 {
                     tmb = (10 * Convert.ToDouble(u.UsuarioDatos.peso_kg));
                     tmb2 = (6.25 * u.UsuarioDatos.altura_cm);
                     tmb3 = (5 * edad);
 
-                    tmbtot = tmb + tmb2 - tmb3 + 5;
+                    tmbtot = tmb + tmb2 - tmb3 - 161;
 
                     switch (actividad)
                     {
@@ -345,52 +299,11 @@ namespace nutricloud_webforms.Repositories
                             ingesta = 0;
                             break;
                     }
-
                     return ingesta;
                 }
-
-                else
-                {
-                    if (sexo == 'f')
-                    {
-                        tmb = (10 * Convert.ToDouble(u.UsuarioDatos.peso_kg));
-                        tmb2 = (6.25 * u.UsuarioDatos.altura_cm);
-                        tmb3 = (5 * edad);
-
-                        tmbtot = tmb + tmb2 - tmb3 - 161;
-
-                        switch (actividad)
-                        {
-                            case 1:
-                                ingesta = tmbtot * 1.2;
-                                break;
-                            case 2:
-                                ingesta = tmbtot * 1.375;
-                                break;
-                            case 3:
-                                ingesta = tmbtot * 1.55;
-                                break;
-                            case 4:
-                                ingesta = tmbtot * 1.725;
-                                break;
-                            case 5:
-                                ingesta = tmbtot * 1.9;
-                                break;
-                            default:
-                                ingesta = 0;
-                                break;
-                        }
-                        return ingesta;
-                    }
-                    else return 0;
-                }
-                /*}
-                catch (Exception)
-                {
-
-                    throw;
-                }*/
+                else return 0;
             }
+        }
+        #endregion
     }
-    #endregion
 }

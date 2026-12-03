@@ -24,7 +24,8 @@
                 <asp:TextBox runat="server" ID="descripcion_receta"></asp:TextBox>
                 <h6 style="padding-bottom: 20px;">Receta</h6>
                 <asp:TextBox ID="receta_texto" TextMode="MultiLine" runat="server" ValidateRequestMode="Disabled"></asp:TextBox>
-                <asp:LinkButton runat="server" CssClass="button btn waves-effect orange btn-ingresar" OnClick="EditarReceta" Text="Guardar"></asp:LinkButton> 
+                <asp:LinkButton runat="server" CssClass="button btn waves-effect orange btn-ingresar" OnClick="EditarReceta" Text="Guardar"></asp:LinkButton>
+                <asp:Label ID="lblError" runat="server" CssClass="text-error" Visible="false"></asp:Label>
         </div>
     </div>
     <!--/container-->

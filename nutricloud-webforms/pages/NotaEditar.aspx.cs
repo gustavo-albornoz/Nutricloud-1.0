@@ -29,8 +29,16 @@ namespace nutricloud_webforms.Pages
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            UsuarioCompleto UsuarioCompleto = (UsuarioCompleto)Session["UsuarioCompleto"];
+
             int id = int.Parse(Request.QueryString["id"]);
             this.nota = repository.get(id);
+
+            if (this.nota == null || this.nota.id_usuario != UsuarioCompleto.Usuario.id_usuario)
+            {
+                Response.Redirect("~/Pages/Home.aspx");
+                return;
+            }
 
             if (!IsPostBack)
             {
@@ -48,6 +56,14 @@ namespace nutricloud_webforms.Pages
 
             if (imagen.HasFile)
             {
+                string errorImagen;
+                if (!ImagenUploadHelper.EsImagenValida(imagen.PostedFile, out errorImagen))
+                {
+                    lblError.Visible = true;
+                    lblError.Text = errorImagen;
+                    return;
+                }
+
                 StringBuilder fileName = new StringBuilder();
                 fileName.Append(usuario.Usuario.id_usuario + "-");
                 fileName.Append(DateTime.Now.Year);
@@ -75,7 +91,9 @@ namespace nutricloud_webforms.Pages
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+                lblError.Visible = true;
+                lblError.Text = "Ocurrió un error al guardar la nota. Intentá nuevamente.";
             }
 
         }

@@ -35,7 +35,8 @@
                     </div>
                 </div>
                 <asp:LinkButton ID="LiEditar" runat="server" CssClass="button btn waves-effect orange btn-ingresar" OnClick="Editar" Text="Editar"></asp:LinkButton>
-                <asp:LinkButton ID="LiEliminar" runat="server" CssClass="button btn waves-effect orange btn-ingresar" OnClick="Eliminar" Text="Eliminar"></asp:LinkButton>  
+                <asp:LinkButton ID="LiEliminar" runat="server" CssClass="button btn waves-effect orange btn-ingresar" OnClick="Eliminar" Text="Eliminar"></asp:LinkButton>
+                <asp:Label ID="lblError" runat="server" CssClass="text-error" Visible="false"></asp:Label>
            </div>
             <!--/col l9-->
            

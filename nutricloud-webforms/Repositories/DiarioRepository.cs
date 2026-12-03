@@ -15,33 +15,18 @@ namespace nutricloud_webforms.Repositories
 
         public void IngresarAlimentoDiario (DataBase.usuario_alimento diario)
         {
-            try
-            {
-                c.usuario_alimento.Add(diario);
-                c.SaveChanges();
-            }
-            catch (Exception)
-            {
-                throw;
-            }
+            c.usuario_alimento.Add(diario);
+            c.SaveChanges();
         }
 
         public void EliminarAlimentoUsuario(int id_usuario_alimento)
         {
-            try
-            {
-                var query = (from ua in c.usuario_alimento
-                            where ua.id_usuario_alimento == id_usuario_alimento
-                            select ua).FirstOrDefault();
+            var query = (from ua in c.usuario_alimento
+                        where ua.id_usuario_alimento == id_usuario_alimento
+                        select ua).FirstOrDefault();
 
-                c.usuario_alimento.Remove(query);
-                c.SaveChanges();
-            }
-            catch (Exception)
-            {
-
-                throw;
-            }
+            c.usuario_alimento.Remove(query);
+            c.SaveChanges();
         }
 
         public void actualizarDiario(List<Diario> diario)

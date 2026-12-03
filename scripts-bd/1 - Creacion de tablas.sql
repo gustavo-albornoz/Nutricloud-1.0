@@ -116,7 +116,9 @@ CREATE TABLE [dbo].[usuario](
     [id_usuario_tipo] [int] NOT NULL,
     vegetariano bit default 0,
     vegano bit default 0,
-PRIMARY KEY CLUSTERED 
+    [intentos_fallidos] [int] NOT NULL DEFAULT 0,
+    [f_bloqueo_hasta] [datetime] NULL,
+PRIMARY KEY CLUSTERED
 (
     [id_usuario] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
@@ -420,7 +422,7 @@ CREATE VIEW [dbo].[v_usuario_muro]
 AS
 SELECT
 um.id_usuario AS id_usuario_seguido,
-CASE When us.nombre is null or ltrim(rtrim(us.nombre)) = '' Then 'Anónimo' Else us.nombre END AS nombre_usuario_seguido,
+CASE When us.nombre is null or ltrim(rtrim(us.nombre)) = '' Then 'Anï¿½nimo' Else us.nombre END AS nombre_usuario_seguido,
 convert(varchar(5000),um.estado) estado,
 um.f_publicacion,
 us.sexo,
@@ -431,7 +433,7 @@ dbo.usuario_usuario AS uu ON uu.id_usuario_seguido = um.id_usuario
 UNION
 SELECT
 um.id_usuario AS id_usuario_seguido,
-CASE When us.nombre is null or ltrim(rtrim(us.nombre)) = '' Then 'Anónimo' Else us.nombre END AS nombre_usuario_seguido,
+CASE When us.nombre is null or ltrim(rtrim(us.nombre)) = '' Then 'Anï¿½nimo' Else us.nombre END AS nombre_usuario_seguido,
 convert(varchar(5000),um.estado) estado,
 um.f_publicacion,
 us.sexo,

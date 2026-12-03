@@ -33,8 +33,9 @@
                         <div id="receta_texto" runat="server"></div>
                     </div>
                 </div>
-               <asp:LinkButton runat="server" CssClass="button btn waves-effect orange btn-ingresar" OnClick="EditarReceta" Text="Editar"></asp:LinkButton>
-                <asp:LinkButton runat="server" CssClass="button btn waves-effect orange btn-ingresar" OnClick="EliminarReceta" Text="Eliminar"></asp:LinkButton>  
+               <asp:LinkButton ID="LnkEditar" runat="server" CssClass="button btn waves-effect orange btn-ingresar" OnClick="EditarReceta" Text="Editar"></asp:LinkButton>
+                <asp:LinkButton ID="LnkEliminar" runat="server" CssClass="button btn waves-effect orange btn-ingresar" OnClick="EliminarReceta" Text="Eliminar"></asp:LinkButton>
+                <asp:Label ID="lblError" runat="server" CssClass="text-error" Visible="false"></asp:Label>
         </div><!--/row-->
     </div><!--/container-->
 

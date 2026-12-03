@@ -40,6 +40,14 @@ namespace nutricloud_webforms.pages
             /* Guardar imagen */
             if (imagenReceta.HasFile)
             {
+                string errorImagen;
+                if (!ImagenUploadHelper.EsImagenValida(imagenReceta.PostedFile, out errorImagen))
+                {
+                    lblError.Visible = true;
+                    lblError.Text = errorImagen;
+                    return;
+                }
+
                 StringBuilder fileName = new StringBuilder();
                 fileName.Append(usuario.Usuario.id_usuario + "-");
                 fileName.Append(DateTime.Now.Year);

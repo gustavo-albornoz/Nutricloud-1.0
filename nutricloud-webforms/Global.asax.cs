@@ -14,5 +14,14 @@ namespace nutricloud_webforms
         {
 
         }
+
+        protected void Application_Error(object sender, EventArgs e)
+        {
+            Exception exception = Server.GetLastError();
+            System.Diagnostics.Trace.TraceError(exception.ToString());
+
+            Server.ClearError();
+            Response.Redirect("~/Error.aspx");
+        }
     }
 }

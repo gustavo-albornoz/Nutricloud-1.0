@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Web;
@@ -14,75 +14,36 @@ namespace nutricloud_webforms.Repositories
 
         public List<usuario_alimento_favorito> Listar()
         {
-            try
-            {
-                var list = (from bn in c.usuario_alimento_favorito select bn).ToList();
-                return list;
-            }
-            catch (Exception e)
-            {
-                throw (e);
-            }
-
+            var list = (from bn in c.usuario_alimento_favorito select bn).ToList();
+            return list;
         }
 
         public usuario_alimento_favorito get(int id)
         {
-            try
-            {
-                return c.usuario_alimento_favorito.Find(id);
-            }
-            catch (Exception e)
-            {
-                throw (e);
-            }
-
+            return c.usuario_alimento_favorito.Find(id);
         }
 
         public void add(usuario_alimento_favorito fav)
         {
-            try
-            {
-                c.usuario_alimento_favorito.Add(fav);
-                c.SaveChanges();
-            }
-            catch (Exception e)
-            {
-                throw (e);
-            }
-
+            c.usuario_alimento_favorito.Add(fav);
+            c.SaveChanges();
         }
 
         public void update(usuario_alimento_favorito fav)
         {
-            try
-            {
-                c.Entry(fav);
-                c.SaveChanges();
-            }
-            catch (Exception e)
-            {
-                throw (e);
-            }
-
+            c.Entry(fav);
+            c.SaveChanges();
         }
 
         public void delete(usuario_alimento_favorito fav)
         {
-            try
-            {
-                c.usuario_alimento_favorito.Remove(fav);
-                c.SaveChanges();
-            }
-            catch (Exception e)
-            {
-                throw (e);
-            }
+            c.usuario_alimento_favorito.Remove(fav);
+            c.SaveChanges();
         }
 
         public usuario_alimento_favorito BuscarAliFav(int id1,int id2)
         {
-            
+
            var resultado = (from a in c.usuario_alimento_favorito where a.id_alimento == id1 && a.id_usuario == id2 select a).FirstOrDefault();
 
             return resultado;

@@ -34,14 +34,16 @@ namespace nutricloud_webforms.pages
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            UsuarioCompleto UsuarioCompleto = (UsuarioCompleto)Session["UsuarioCompleto"];
+
             int id = int.Parse(Request.QueryString["idReceta"]);
             this.receta = recetaRepository.getReceta(id);
             int Dia = this.receta.f_publicacion.Day;
             String Mes = this.receta.f_publicacion.ToString("MMMM", CultureInfo.CreateSpecificCulture("es"));
             int Anio = this.receta.f_publicacion.Year;
-            receta_titulo.InnerHtml = this.receta.titulo_receta;
-            receta_texto.InnerHtml = this.receta.receta;
-            receta_descripcion.InnerHtml = this.receta.descripcion_receta;
+            receta_titulo.InnerHtml = HtmlSanitizerHelper.Sanitizar(this.receta.titulo_receta);
+            receta_texto.InnerHtml = HtmlSanitizerHelper.Sanitizar(this.receta.receta);
+            receta_descripcion.InnerHtml = HtmlSanitizerHelper.Sanitizar(this.receta.descripcion_receta);
             fechanota.Text = String.Join(" de ", Dia, Mes, Anio);
 
             if (this.receta.imagen_receta != null && this.receta.imagen_receta != "")
@@ -54,6 +56,10 @@ namespace nutricloud_webforms.pages
                 imgReceta.ImageUrl = "../../content/img/sin-imagen.jpg";
                 imgReceta.CssClass = "imgentrada responsive-img";
             }
+
+            bool esAutor = this.receta.id_usuario == UsuarioCompleto.Usuario.id_usuario;
+            LnkEditar.Visible = esAutor;
+            LnkEliminar.Visible = esAutor;
         }
 
         public void EditarReceta(object sender, EventArgs e)
@@ -63,6 +69,14 @@ namespace nutricloud_webforms.pages
 
         public void EliminarReceta(object sender, EventArgs e)
         {
+            UsuarioCompleto UsuarioCompleto = (UsuarioCompleto)Session["UsuarioCompleto"];
+
+            if (this.receta.id_usuario != UsuarioCompleto.Usuario.id_usuario)
+            {
+                lblError.Visible = true;
+                lblError.Text = "No tenés permiso para eliminar esta receta.";
+                return;
+            }
 
             try
             {
@@ -75,8 +89,9 @@ namespace nutricloud_webforms.pages
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
-                //TODO mostrar msj de error y redirigir
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+                lblError.Visible = true;
+                lblError.Text = "Ocurrió un error al eliminar la receta. Intentá nuevamente.";
             }
 
         }

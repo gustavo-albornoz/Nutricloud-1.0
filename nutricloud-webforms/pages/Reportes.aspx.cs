@@ -251,7 +251,8 @@ namespace nutricloud_webforms
             int port = HttpContext.Current.Request.Url.Port;
        
             // read parameters from the webpage
-            string url = host+":"+port+"/Pages/ReportesPDF.aspx?id="+ UsuarioCompleto.Usuario.id_usuario;
+            string token = ReportePdfToken.Generar(UsuarioCompleto.Usuario.id_usuario);
+            string url = host+":"+port+"/Pages/ReportesPDF.aspx?token="+ token;
 
             string pdf_page_size = "A4";
             PdfPageSize pageSize = (PdfPageSize)Enum.Parse(typeof(PdfPageSize),

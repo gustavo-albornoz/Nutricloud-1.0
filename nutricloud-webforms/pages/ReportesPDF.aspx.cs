@@ -25,19 +25,27 @@ namespace nutricloud_webforms.Pages
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            int idUsuario = int.Parse(Request.QueryString["id"]);
-            UsuarioCompleto uc = new UsuarioCompleto();
-            uc.Usuario = new usuario();
-            uc.Usuario.id_usuario = idUsuario;
-            Session.Add("UsuarioCompleto", uc);
+            // Esta página la renderiza SelectPdf (HtmlToPdf.ConvertUrl) con una petición HTTP propia,
+            // sin las cookies de sesión del usuario que pidió el PDF, así que no puede autenticarse
+            // por sesión como el resto del sitio. En cambio, valida un token firmado y de corta
+            // duración generado por Reportes.aspx para ese usuario puntual (ver ReportePdfToken).
+            int? idUsuario = ReportePdfToken.Validar(Request.QueryString["token"]);
 
-            UsuarioCompleto UsuarioCompleto = (UsuarioCompleto)Session["UsuarioCompleto"];
+            if (idUsuario == null)
+            {
+                Response.Redirect("~/Default.aspx");
+                return;
+            }
+
+            // Se guarda en una clave de sesión propia (no "UsuarioCompleto") para no pisar ni
+            // confundirse con el contrato de sesión que usa el resto de la aplicación.
+            Session["ReportePdfIdUsuario"] = idUsuario.Value;
 
             Reporte reportedia = new Reporte();
             Reporte reportequincena = new Reporte();
 
-            reportedia = r.calcularNutrientesDiarios(UsuarioCompleto.Usuario.id_usuario, fechaAnterior(1));
-            reportequincena = r.calcularNutrientesQuinceDias(UsuarioCompleto.Usuario.id_usuario, fechaAnterior(15), DateTime.Today);
+            reportedia = r.calcularNutrientesDiarios(idUsuario.Value, fechaAnterior(1));
+            reportequincena = r.calcularNutrientesQuinceDias(idUsuario.Value, fechaAnterior(15), DateTime.Today);
 
             CaloriasD.Text = reportedia.calorias.ToString("F");
             ProteinasD.Text = reportedia.proteina.ToString("F");
@@ -93,12 +101,12 @@ namespace nutricloud_webforms.Pages
         [ScriptMethod(UseHttpGet = false)]
         public static string cargaRepoDia()
         {
-            UsuarioCompleto UsuarioCompleto = (UsuarioCompleto)HttpContext.Current.Session["UsuarioCompleto"];
+            int idUsuario = (int)HttpContext.Current.Session["ReportePdfIdUsuario"];
             Reporte reportedia = new Reporte();
             ReporteRepository r = new ReporteRepository();
             Reportes relocal = new Reportes();
 
-            Reporte reporDia = r.calcularNutrientesDiarios(UsuarioCompleto.Usuario.id_usuario, relocal.fechaAnterior(1));
+            Reporte reporDia = r.calcularNutrientesDiarios(idUsuario, relocal.fechaAnterior(1));
 
             var json = JsonConvert.SerializeObject(reporDia, Formatting.Indented);
 
@@ -109,7 +117,7 @@ namespace nutricloud_webforms.Pages
         [ScriptMethod(UseHttpGet = false)]
         public static string cargaRepoQuince()
         {
-            UsuarioCompleto UsuarioCompleto = (UsuarioCompleto)HttpContext.Current.Session["UsuarioCompleto"];
+            int idUsuario = (int)HttpContext.Current.Session["ReportePdfIdUsuario"];
             ReporteRepository r = new ReporteRepository();
             Reportes relocal = new Reportes();
 
@@ -119,11 +127,11 @@ namespace nutricloud_webforms.Pages
             Reporte reporte4 = new Reporte();
             Reporte reporte5 = new Reporte();
 
-            reporte1 = r.calcularNutrientesDiarios(UsuarioCompleto.Usuario.id_usuario, relocal.fechaAnterior(1));
-            reporte2 = r.calcularNutrientesDiarios(UsuarioCompleto.Usuario.id_usuario, relocal.fechaAnterior(4));
-            reporte3 = r.calcularNutrientesDiarios(UsuarioCompleto.Usuario.id_usuario, relocal.fechaAnterior(8));
-            reporte4 = r.calcularNutrientesDiarios(UsuarioCompleto.Usuario.id_usuario, relocal.fechaAnterior(12));
-            reporte5 = r.calcularNutrientesDiarios(UsuarioCompleto.Usuario.id_usuario, relocal.fechaAnterior(15));
+            reporte1 = r.calcularNutrientesDiarios(idUsuario, relocal.fechaAnterior(1));
+            reporte2 = r.calcularNutrientesDiarios(idUsuario, relocal.fechaAnterior(4));
+            reporte3 = r.calcularNutrientesDiarios(idUsuario, relocal.fechaAnterior(8));
+            reporte4 = r.calcularNutrientesDiarios(idUsuario, relocal.fechaAnterior(12));
+            reporte5 = r.calcularNutrientesDiarios(idUsuario, relocal.fechaAnterior(15));
 
             Dictionary<String, Decimal> lista1 = new Dictionary<String, Decimal>
             {
