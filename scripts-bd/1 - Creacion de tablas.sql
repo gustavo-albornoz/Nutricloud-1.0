@@ -1,26 +1,27 @@
 use nutricloud
 go
-drop table consulta_mensaje
-drop table consulta_conversacion
-drop table usuario_alimento
-drop table comida_tipo
-drop view v_usuario_muro
-drop table usuario_receta
-drop table usuario_muro
-drop table usuario_datos
-drop table usuario_objetivo
-drop table usuario_usuario
-drop table usuario_idr
-drop table notificacion_blog_nota
-drop table blog_nota
-drop table usuario_alimento_favorito
-drop table usuario
-drop table usuario_tipo
-drop table usuario_actividad
-drop table alimento
-drop table alimento_tipo
-drop table alimento_genero
-drop table usuario_imagen
+-- "if exists" permite correr este script tanto sobre una base vacia como para recrear una existente
+drop table if exists consulta_mensaje
+drop table if exists consulta_conversacion
+drop table if exists usuario_alimento
+drop table if exists comida_tipo
+drop view if exists v_usuario_muro
+drop table if exists usuario_receta
+drop table if exists usuario_muro
+drop table if exists usuario_datos
+drop table if exists usuario_objetivo
+drop table if exists usuario_usuario
+drop table if exists usuario_idr
+drop table if exists notificacion_blog_nota
+drop table if exists blog_nota
+drop table if exists usuario_alimento_favorito
+drop table if exists usuario
+drop table if exists usuario_tipo
+drop table if exists usuario_actividad
+drop table if exists alimento
+drop table if exists alimento_tipo
+drop table if exists alimento_genero
+drop table if exists usuario_imagen
 go
 --Opciones como: liquidos (litros), solidos (gr)
 create table alimento_tipo (

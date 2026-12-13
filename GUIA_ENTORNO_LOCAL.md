@@ -1,6 +1,6 @@
 # Guía para levantar NutriCloud en un entorno local
 
-Proyecto ASP.NET WebForms (.NET Framework 4.5.2) + Entity Framework 6 + SQL Server.
+Proyecto ASP.NET WebForms (.NET Framework 4.7.2) + Entity Framework 6 + SQL Server.
 
 ## ⚠️ Antes de empezar
 
@@ -14,7 +14,8 @@ regenerés desde tu base local (paso 4). No es un paso opcional.
 - Visual Studio (2017/2019/2022) con los workloads **".NET desktop development"** y
   **"ASP.NET and web development"** (trae IIS Express y las herramientas de Entity
   Framework 6).
-- SQL Server Express / LocalDB / Developer Edition instalado localmente.
+- SQL Server Express / LocalDB / Developer Edition instalado localmente, versión
+  **2016 SP1 o posterior** (los scripts usan `DROP ... IF EXISTS` y `CREATE OR ALTER`).
 - Opcional: SQL Server Management Studio, para correr los scripts más fácil.
 
 ## 2. Crear la base de datos
@@ -44,6 +45,33 @@ Después corré, **en este orden**, contra esa base:
    corriste `1 - Creacion de tablas.sql` ya actualizado no es necesario, ese script es
    para bases creadas antes de este cambio).
 
+Todos los scripts se pueden volver a correr sin problemas: `1 - Creacion de tablas.sql`
+borra las tablas solo si existen (sirve para resetear la base, **borra todos los
+datos**), y los stored procedures usan `CREATE OR ALTER`.
+
+Los scripts de datos traen las fechas en formato año-día-mes (`2016-31-07`), porque se
+generaron en un servidor en español. Por eso empiezan con `SET DATEFORMAT ydm`: no lo
+saques, o fallan (o cargan las fechas con día y mes invertidos) en un SQL Server en inglés.
+
+### Alternativa: correrlos por línea de comandos con `sqlcmd`
+
+Si no usás SSMS, desde la raíz del repo en PowerShell (ajustá `-S` a tu instancia). Los
+scripts no comparten codificación, por eso algunos llevan `-f`:
+
+```powershell
+$S = ".\SQLEXPRESS"
+sqlcmd -S $S -E -C -b -Q "CREATE DATABASE nutricloud"
+sqlcmd -S $S -E -C -b -f65001 -i "scripts-bd\1 - Creacion de tablas.sql"
+sqlcmd -S $S -E -C -b -f1252  -i "scripts-bd\2.1 - Insercion de datos en general.sql"
+sqlcmd -S $S -E -C -b         -i "scripts-bd\2.2 - Inserta datos de alimentos (supuestamente anda).sql"
+sqlcmd -S $S -E -C -b -f65001 -i "scripts-bd\2.3 - Inserta datos de diario.sql"
+Get-ChildItem scripts-bd\sp_*.sql | ForEach-Object { sqlcmd -S $S -E -C -b -i $_.FullName }
+sqlcmd -S $S -E -C -b -f65001 -i "scripts-bd\3 - Agrega bloqueo por intentos fallidos de login.sql"
+```
+
+Escribí `-f65001` pegado (sin espacio): con algunas versiones de `sqlcmd` la forma
+`-f 65001` combinada con otras opciones da "Unexpected argument".
+
 **No ejecutes** `Script datos completos (no va, pero no eliminar por ahora).sql` — los
 propios devs lo marcaron como roto.
 
@@ -71,6 +99,9 @@ data source=.\SQLEXPRESS;initial catalog=nutricloud;integrated security=True
 
 o si usás LocalDB: `data source=(localdb)\MSSQLLocalDB`.
 
+Es un cambio de tu máquina: **no lo commitees**, o le cambiás la conexión al resto del
+equipo.
+
 ## 4. Regenerar el modelo de Entity Framework
 
 En Visual Studio, con el proyecto abierto:
@@ -79,7 +110,9 @@ En Visual Studio, con el proyecto abierto:
 2. Nombralo `DataBaseModel` y ubicalo en una carpeta `DataBase` (así coincide con las
    referencias del `.csproj`).
 3. Elegí **"EF Designer from database"**, conectate a tu `nutricloud` local, seleccioná
-   **Entity Framework 6.x**.
+   **Entity Framework 6.x**. Cuando pida el nombre de la conexión en `Web.config`, poné
+   **`nutricloudEntities`** (el nombre que ya tiene la conexión del paso 3 y que usa el
+   código).
 4. Importá todas las tablas, vistas y stored procedures.
 
 Esto genera `DataBaseModel.edmx`, `DataBaseModel.cs`, `DataBaseModel.Designer.cs`,

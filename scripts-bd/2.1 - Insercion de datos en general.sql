@@ -1,5 +1,9 @@
 USE [nutricloud]
 GO
+-- Las fechas de este script estan en formato anio-dia-mes (ej. 2016-31-07). Sin esta linea fallan
+-- (o se cargan con dia y mes invertidos) en servidores con idioma ingles.
+SET DATEFORMAT ydm
+GO
 SET IDENTITY_INSERT [dbo].[alimento_tipo] ON 
 INSERT [dbo].[alimento_tipo] ([id_alimento_tipo], [alimento_tipo], [unidad_medida]) VALUES (1, N'Sólidos', N'gr')
 INSERT [dbo].[alimento_tipo] ([id_alimento_tipo], [alimento_tipo], [unidad_medida]) VALUES (2, N'Líquidos', N'ml')
