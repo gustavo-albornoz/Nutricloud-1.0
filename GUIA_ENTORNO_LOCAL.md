@@ -192,7 +192,27 @@ Guardá todo y compilá (**Ctrl+Shift+B**). En `DataBase/` tiene que haber
 `blog_nota.cs`, ...), `v_usuario_muro.cs` y los `sp_*_Result.cs`.
 
 Antes de commitear:
-- **No commitees `Web.config`**: tiene tu conexión local.
+- **No commitees `Web.config`**: tiene tu conexión local. Para que git deje de mostrarlo
+  como modificado y no lo subas por accidente, corré desde la raíz del repo:
+  ```
+  git update-index --skip-worktree nutricloud-webforms/Web.config
+  ```
+  Tu conexión sigue en el archivo y la app la usa igual; git simplemente ignora tus
+  cambios locales. **No lo agregues al `.gitignore`**: como el archivo ya está
+  versionado, esa regla no tiene efecto, y además `Web.config` tiene configuración que
+  todos necesitan (paquetes, módulos, redirecciones).
+
+  Si alguien cambia `Web.config` en el repo, el `pull` te va a avisar que tenés cambios
+  locales en ese archivo. En ese caso:
+  ```
+  git update-index --no-skip-worktree nutricloud-webforms/Web.config
+  git stash
+  git pull
+  git stash pop
+  git update-index --skip-worktree nutricloud-webforms/Web.config
+  ```
+  (si el `stash pop` da conflicto, quedate con la versión del repo y volvé a poner tu
+  conexión).
 - **El `.csproj`**: el asistente vuelve a agregar las entradas de `DataBase\` que sacaste
   en el 4.1, así que el diff debería quedar casi vacío. Si solo cambian esas entradas
   (orden, una clase de más o de menos), descartá el cambio con
