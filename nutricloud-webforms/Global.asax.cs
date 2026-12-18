@@ -20,6 +20,15 @@ namespace nutricloud_webforms
             Exception exception = Server.GetLastError();
             System.Diagnostics.Trace.TraceError(exception.ToString());
 
+            // Si la que falla es la propia pagina de error (por ejemplo, porque el error
+            // ocurre en todas las peticiones), redirigir de nuevo a ella genera un bucle
+            // infinito (ERR_TOO_MANY_REDIRECTS). En ese caso dejamos que ASP.NET maneje
+            // el error con <customErrors>.
+            if (Request.Path.EndsWith("/Error.aspx", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
             Server.ClearError();
             Response.Redirect("~/Error.aspx");
         }

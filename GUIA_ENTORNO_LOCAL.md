@@ -83,62 +83,145 @@ Las contraseñas en los INSERT ya están hasheadas (SHA1), así que no vas a pod
 loguearte con esos usuarios sin conocer la clave en texto plano. Lo más simple es
 **registrar un usuario nuevo** desde la propia app una vez levantada.
 
-## 3. Ajustar `Web.config`
+## 3. Restaurar paquetes NuGet (antes de generar el modelo)
 
-Editá `nutricloud-webforms/Web.config`, sección `connectionStrings`, y cambiá:
-
-```
-data source=WIN-JG3HPLHUK3A\SQLEXPRESS
-```
-
-por tu instancia local, por ejemplo:
-
-```
-data source=.\SQLEXPRESS;initial catalog=nutricloud;integrated security=True
-```
-
-o si usás LocalDB: `data source=(localdb)\MSSQLLocalDB`.
-
-Es un cambio de tu máquina: **no lo commitees**, o le cambiás la conexión al resto del
-equipo.
-
-## 4. Regenerar el modelo de Entity Framework
-
-En Visual Studio, con el proyecto abierto:
-
-1. Click derecho en el proyecto → **Add → New Item → ADO.NET Entity Data Model**.
-2. Nombralo `DataBaseModel` y ubicalo en una carpeta `DataBase` (así coincide con las
-   referencias del `.csproj`).
-3. Elegí **"EF Designer from database"**, conectate a tu `nutricloud` local, seleccioná
-   **Entity Framework 6.x**. Cuando pida el nombre de la conexión en `Web.config`, poné
-   **`nutricloudEntities`** (el nombre que ya tiene la conexión del paso 3 y que usa el
-   código).
-4. Importá todas las tablas, vistas y stored procedures.
-
-Esto genera `DataBaseModel.edmx`, `DataBaseModel.cs`, `DataBaseModel.Designer.cs`,
-`DataBaseModel.Context.cs` y una clase por tabla — lo que usan los `Repositories/*.cs`.
-
-## 5. Restaurar paquetes NuGet
-
-Al abrir la solución, Visual Studio debería ofrecer restaurar automáticamente. Si no:
+Abrí la solución en Visual Studio. Si no ofrece restaurar los paquetes automáticamente:
 click derecho en la solución → **Restore NuGet Packages**.
 
-## 6. Compilar y correr
+Hacelo **antes** del paso 4: el asistente de Entity Framework necesita encontrar el
+paquete `EntityFramework` 6.1.3 que usa el proyecto. Si no lo encuentra, instala otra
+versión por su cuenta y te modifica `packages.config`.
 
-- Instalá el paquete `HtmlSanitizer` (usado para sanear el HTML de recetas/notas y
-  evitar XSS): en Visual Studio, **Tools → NuGet Package Manager → Package Manager
-  Console**, y corré:
-  ```
-  Install-Package HtmlSanitizer
-  ```
-  No lo agregué a mano en `packages.config` porque trae varias dependencias
-  transitivas (AngleSharp, AngleSharp.Css, System.Collections.Immutable) que NuGet
-  tiene que resolver él mismo.
+`HtmlSanitizer` (sanea el HTML de recetas y notas para evitar XSS) y sus dependencias ya
+están en `packages.config`: se descargan con la restauración, no hay que instalar nada a
+mano.
+
+> ⚠️ **Restaurá, no actualices.** No uses "Update" / "Actualizar todo" en el administrador
+> de NuGet. Con las versiones nuevas de Application Insights (3.x, que trae OpenTelemetry
+> y Azure Monitor), la app tira una excepción en cada petición porque exige una cadena de
+> conexión de Azure, y en el navegador se ve como `ERR_TOO_MANY_REDIRECTS`. Si actualizás
+> un paquete, que sea uno puntual, en una branch aparte y probando la app después.
+
+## 4. Generar el modelo de Entity Framework (y la conexión a la base)
+
+El asistente de Visual Studio genera las entidades conectándose a tu base local, y de paso
+escribe la conexión en `Web.config`. No hace falta editar la conexión a mano.
+
+Las instrucciones están probadas en **Visual Studio 2026**; en 2019/2022 los menús son los
+mismos.
+
+### 4.1. Limpiar las referencias viejas del `.csproj`
+
+El `.csproj` del repo ya lista `DataBase\DataBaseModel.edmx` y todas sus clases, pero esos
+archivos no están en el repo. Visual Studio muestra la carpeta `DataBase` igual, y si
+abrís el `.edmx` aparece **vacío**. Si agregás el modelo encima de eso, el asistente choca
+con esas referencias. Entonces:
+
+1. En el Explorador de soluciones, click derecho en la carpeta **`DataBase`** →
+   **Exclude From Project** (Excluir del proyecto).
+2. **Guardá todo (Ctrl+Shift+S)**. Visual Studio no escribe el `.csproj` hasta que
+   guardás; sin esto las referencias viejas siguen ahí.
+
+La carpeta desaparece del Explorador de soluciones y no vuelve a aparecer (ni con "Show All
+Files"), porque en el disco nunca existió. Es lo esperado: la creás de nuevo en el paso 4.3.
+
+### 4.2. Vaciar la conexión en `Web.config`
+
+En `nutricloud-webforms/Web.config`, borrá la línea `<add name="nutricloudEntities" ... />`
+y dejá la sección vacía:
+
+```xml
+<connectionStrings>
+</connectionStrings>
+```
+
+¿Por qué? El código usa `new nutricloudEntities()`, así que la conexión **tiene** que
+llamarse exactamente `nutricloudEntities`. Si ya existe una con ese nombre (la del repo
+apunta a `WIN-JG3HPLHUK3A\SQLEXPRESS`, la PC de otro dev), el asistente no la ofrece como
+opción y al crear una nueva propone `nutricloudEntities1`, con lo que el proyecto no
+compila.
+
+Si Visual Studio avisa que `Web.config` cambió fuera del editor, elegí **Reload**.
+
+### 4.3. Correr el asistente
+
+1. Click derecho en el **proyecto** `nutricloud-webforms` (no en la solución) →
+   **Add → New Folder** → `DataBase`.
+2. Click derecho en la carpeta `DataBase` → **Add → New Item…**. Si se abre la ventana
+   compacta, hacé click en **"Show all templates"**. Buscá **`ADO.NET`**, elegí
+   **ADO.NET Entity Data Model**, nombre **`DataBaseModel`** → **Add**.
+
+   Si la plantilla no aparece, falta el componente **"Entity Framework 6 tools"**:
+   instalalo desde el Visual Studio Installer (pestaña *Individual components*).
+3. Elegí **"EF Designer from database"** → Next. **No** elijas "Empty EF Designer model":
+   esa opción genera un `.edmx` vacío.
+4. **New Connection…** (si pregunta el origen de datos: **Microsoft SQL Server**):
+   - **Server name:** tu instancia, por ejemplo `.\SQLEXPRESS` o `(localdb)\MSSQLLocalDB`.
+   - **Authentication:** Windows Authentication.
+   - **Trust Server Certificate:** ✅ tildado. Sin esto, Visual Studio 2022/2026 rechaza el
+     certificado autofirmado de SQL Express. Si en su lugar ves **Encrypt**, ponelo en
+     *Optional* o *False*.
+   - **Database name:** `nutricloud`.
+   - **Test Connection** → OK.
+5. Abajo, en **"Save connection settings in Web.config as:"**, tiene que decir exactamente
+   **`nutricloudEntities`**. Corregilo a mano si propone otra cosa.
+
+   Si ya terminaste el asistente y quedó como `nutricloudEntities1` (vas a ver 13 errores
+   de compilación `'nutricloudEntities' no se encontró`), no hace falta repetirlo: cambiá
+   `nutricloudEntities1` por `nutricloudEntities` en `DataBase\DataBaseModel.Context.cs`
+   (3 veces), en `DataBase\DataBaseModel.edmx` (2 veces) y en `Web.config`. Si en
+   `Web.config` quedó además la conexión vieja con ese nombre, borrala.
+6. Next → **Entity Framework 6.x** → Next.
+7. En la selección de objetos:
+   - Tildá **Tables**, **Views** y **Stored Procedures and Functions** completos.
+   - ❌ **Destildá "Pluralize or singularize generated object names"**. El código usa
+     los nombres de las tablas tal cual, en singular (`c.usuario`, `c.alimento`,
+     `c.blog_nota`); si los pluraliza, no compila.
+   - ✅ "Include foreign key columns in the model".
+   - ✅ "Import selected stored procedures and functions into the entity model".
+   - Model Namespace: dejá el que propone.
+8. **Finish**. Si aparece una advertencia de seguridad sobre "running this text template",
+   aceptala: es el generador de las clases. Los warnings de que la vista `v_usuario_muro`
+   no tiene clave primaria son normales.
+
+### 4.4. Verificar
+
+Guardá todo y compilá (**Ctrl+Shift+B**). En `DataBase/` tiene que haber
+`DataBaseModel.edmx`, `DataBaseModel.Context.cs`, `DataBaseModel.cs`,
+`DataBaseModel.Designer.cs`, una clase por tabla (`usuario.cs`, `alimento.cs`,
+`blog_nota.cs`, ...), `v_usuario_muro.cs` y los `sp_*_Result.cs`.
+
+Antes de commitear:
+- **No commitees `Web.config`**: tiene tu conexión local.
+- **El `.csproj`**: el asistente vuelve a agregar las entradas de `DataBase\` que sacaste
+  en el 4.1, así que el diff debería quedar casi vacío. Si solo cambian esas entradas
+  (orden, una clase de más o de menos), descartá el cambio con
+  `git checkout -- nutricloud-webforms/nutricloud-webforms.csproj`.
+- La carpeta `DataBase/` está en `.gitignore` a propósito: no la fuerces al repo.
+
+## 5. Compilar y correr
+
 - Marcá `nutricloud-webforms` como **Startup Project**.
+- Compilá (**Ctrl+Shift+B**) y fijate que la *Error List* no tenga errores antes de
+  correr.
 - F5. Levanta con IIS Express en `http://localhost:20676/` (puerto definido en el
   `.csproj`).
 - La página inicial (`Default.aspx`) tiene login/registro — registrá un usuario nuevo
   tipo "paciente" o "profesional" para probar.
+
+## 6. Problemas comunes
+
+- **"No se pudo cargar el tipo 'nutricloud_webforms.Global'"** al abrir el sitio: la
+  compilación falló y IIS Express levantó igual, sin la DLL del sitio. Mirá la *Error
+  List* de Visual Studio: casi siempre es el modelo de Entity Framework (paso 4) sin
+  generar o con el nombre de contexto equivocado.
+- **`ERR_TOO_MANY_REDIRECTS`** o la página de error en cada pantalla: hay una excepción
+  que ocurre en todas las peticiones. Abrí `http://localhost:20676/Error.aspx`
+  directamente: en local muestra la excepción real con el detalle. La causa más
+  probable es haber actualizado paquetes NuGet (ver la advertencia del paso 3).
+- **El asistente de EF no encuentra la base / error de certificado:** revisá que esté
+  tildado *Trust Server Certificate* (paso 4.3) y que el servicio de SQL Server esté
+  corriendo.
 
 ## Notas finales
 
@@ -146,3 +229,6 @@ click derecho en la solución → **Restore NuGet Packages**.
   una versión mantenida de HtmlSanitizer, que no soporta 4.5.2). Si Visual Studio se
   queja de que falta ese target pack, instalalo desde el Visual Studio Installer —
   Windows 10/11 ya trae el 4.8 instalado, que es compatible.
+- Al restaurar NuGet aparece el warning `NU1903` porque `Newtonsoft.Json` 9.0.1 tiene una
+  vulnerabilidad conocida. No impide compilar ni correr; actualizarlo queda pendiente
+  (hacerlo en una branch aparte, ver el paso 3).
